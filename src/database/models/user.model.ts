@@ -25,7 +25,7 @@ export class UserModel extends Model {
   @Column({ type: DataType.ENUM, values: Object.values(UserRole), allowNull: false, defaultValue: UserRole.user })
   public role: UserRole;
 
-  @Column( {type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
   public isActive: boolean;
 
   @Column({ type: DataType.STRING, allowNull: true })
@@ -33,4 +33,7 @@ export class UserModel extends Model {
 
   @Column({ type: DataType.BIGINT, allowNull: true })
   public telegramId: string | null;
+
+  @Column({ type: DataType.JSONB, allowNull: false, defaultValue: [] })
+  public cart: { foodId: number; quantity: number }[];
 }

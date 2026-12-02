@@ -18,11 +18,15 @@ const TempDomainListUpdates = new CronJob('* * * * *', loadDomain, null, true);
 let domains: string[] = [];
 
 export async function loadDomain() {
-  const response = await axios.get(
-    'https://raw.githubusercontent.com/disposable/disposable-email-domains/refs/heads/master/domains.txt',
-  );
-  domains = response.data.split('\n');
-  logger.info(`Всего временных доменов ${domains.length}`);
+  try {
+    const response = await axios.get(
+      'https://raw.githubusercontent.com/disposable/disposable-email-domains/refs/heads/master/domains.txt',
+    );
+    domains = response.data.split('\n');
+    logger.info(`Всего временных доменов ${domains.length}`);
+  } catch (error) {
+    logger.error(error);
+  }
 }
 loadDomain();
 

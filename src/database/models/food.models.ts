@@ -28,4 +28,7 @@ export class FoodModel extends Model {
 
   @Column({ type: DataType.INTEGER, allowNull: false })
   public price!: number;
+
+  @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 10 })
+  public quantity!: number;
 }
