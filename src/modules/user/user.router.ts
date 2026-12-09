@@ -88,8 +88,12 @@ userRouter.post('/login', async (req, res) => {
     res.status(400).json({ message: 'Неверный email или пароль' });
     return;
   }
-  const result = await compare(req.body.password, userEmailSearch.password);
 
+  let result = false;
+
+  if (userEmailSearch.password) {
+    result = await compare(req.body.password, userEmailSearch.password);
+  }
   if (!result) {
     res.status(400).json({ message: 'Неверный email или пароль' });
     return;

@@ -1,7 +1,7 @@
 import { Op } from 'sequelize';
 import { Markup, Telegraf } from 'telegraf';
 import { FoodModel } from "../../database/models/food.models";
-import { OrderModel, OrderStatus } from '../../database/models/order.model';
+import { OrderModel, OrderStatus, OrderType } from '../../database/models/order.model';
 import { UserModel, UserRole } from '../../database/models/user.model';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -16,12 +16,26 @@ export const mainButtons = [
   [Markup.button.callback('🍔 Заказать еду', 'order_food')],
   [Markup.button.callback('📦 Корзина', 'cart')],
   [Markup.button.callback('❓ Помощь', 'help')],
+  [Markup.button.callback('🗒️ Мои заказы', 'orders')],
 ];
 
 export const mainButton = [Markup.button.callback('⬅️ На главную', 'main')];
 
 telegramBot.command('start', async (ctx) => {
   const telegramId = ctx.from.id;
+  const telegramUsername = ctx.from.username || null;
+
+  const findUser = await UserModel.findOne({
+    where: {
+      telegramId
+    }
+  });
+
+  if (!findUser) {
+    await UserModel.create({telegramId, telegramUsername})
+  } else {
+    await findUser.update({telegramUsername})
+  }
 
   const admin = await UserModel.findOne({
     where: {
@@ -128,7 +142,46 @@ telegramBot.action('cart', async (ctx) => {
   return;
 });
 
-const PAY_URL = 'https://t-qr.ru/p.php?t=uyskqugqhqxnqnlto&n=~~FK_DELIVERY&b=t-bank';
+telegramBot.action('orders', async (ctx) => {
+  await ctx.answerCbQuery();
+  const telegramId = ctx.from.id;
+
+  const findUser = await UserModel.findOne({
+    where: {
+      telegramId,
+      isActive: true,
+    },
+  });
+
+  if (!findUser) {
+    await ctx.sendMessage('Вы не зарегистрированы!');
+    return;
+  }
+
+  const orders = await OrderModel.findAll({
+    where: {
+      userId: findUser.id,
+    },
+    order: [['createdAt', 'DESC']],
+  });
+
+  if (orders.length === 0) {
+    await ctx.sendMessage('У вас пока нет заказов');
+    return;
+  }
+
+  let text = '📦 Ваши заказы:\n';
+
+  for (const order of orders) {
+    text += `📦 Заказ №${order.id}\n`;
+    const total = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    for (const item of order.items) {
+      text += `\n🍽️ ${item.name}\n Количество: ${item.quantity} шт.\n Цена: ${item.price} ₽\n`;
+    }
+    text += `\n💰 Итого: ${total} ₽\n`;
+  }
+  await ctx.sendMessage(text, Markup.inlineKeyboard(mainButton));
+});
 
 telegramBot.action('pay', async (ctx) => {
   await ctx.answerCbQuery();
@@ -191,10 +244,45 @@ telegramBot.action('pay', async (ctx) => {
     return;
   }
 
+  const items = [];
+
+  for (const food of foods) {
+    const cartItem = userCart.find((item) => Number(item.foodId) === Number(food.id));
+    if (cartItem) {
+      items.push({
+        foodId: food.id,
+        name: food.name,
+        quantity: cartItem.quantity,
+        price: food.price,
+      });
+    }
+  }
+
+  const order = await OrderModel.create({
+    userId: findUser.id,
+    items,
+    quantity: items.reduce((sum, item) => sum + item.quantity, 0),
+    status: OrderStatus.cooking,
+    type: OrderType.delivery,
+  });
+
+  for (const item of items) {
+    const food = foods.find((food) => Number(food.id) === Number(item.foodId));
+
+    if (food) {
+      food.quantity -= item.quantity;
+      await food.save();
+    }
+  }
+
+  findUser.cart = [];
+  findUser.changed('cart', true);
+  await findUser.save();
+
   await ctx.sendMessage(
-    'Подтвердить покупку 👇',
+    `✅ Заказ №${order.id} успешно оплачен! Спасибо за покупку.`,
     Markup.inlineKeyboard([
-      [Markup.button.url('💸 Оплатить', PAY_URL)],
+      [Markup.button.callback('🗒️ Мои заказы', 'orders')],
       [Markup.button.callback('⬅️ На главную', 'main')],
     ]),
   );
@@ -307,9 +395,8 @@ telegramBot.command('cooking', async (ctx) => {
   for (const order of cookingOrders) {
     const message = `
 📦 Заказ №${order.id}
-🍔 Товар: ${order.product}
+🍔 Товар: ${order.items}
 🔢 Количество: ${order.quantity}
-💰 Цена: ${order.price}
 🚚 Тип: ${order.type}`;
 
     await ctx.sendMessage(message, {
@@ -348,9 +435,8 @@ telegramBot.command('delivery', async (ctx) => {
   for (const order of deliveringOrders) {
     const message = `
 📦 Заказ №${order.id}
-🍔 Товар: ${order.product}
+🍔 Товар: ${order.items}
 🔢 Количество: ${order.quantity}
-💰 Цена: ${order.price}
 🚚 Тип: ${order.type}`;
 
     await ctx.sendMessage(message, {

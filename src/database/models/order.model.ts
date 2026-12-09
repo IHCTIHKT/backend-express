@@ -30,22 +30,21 @@ export class OrderModel extends Model {
   public userId: number;
 
   @Column({
-    type: DataType.STRING,
+    type: DataType.JSONB,
     allowNull: false,
   })
-  public product: string;
+  public items: {
+    foodId: number;
+    name: string;
+    quantity: number;
+    price: number;
+  }[];
 
   @Column({
     type: DataType.DECIMAL,
     allowNull: false,
   })
   public quantity: number;
-
-  @Column({
-    type: DataType.DECIMAL,
-    allowNull: false,
-  })
-  public price: number;
 
   @Column({
     type: DataType.ENUM(...Object.values(OrderStatus)),

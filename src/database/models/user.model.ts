@@ -16,11 +16,11 @@ export class UserModel extends Model {
   })
   public id: number;
 
-  @Column({ type: DataType.STRING, allowNull: false })
-  public email: string;
+  @Column({ type: DataType.STRING, allowNull: true })
+  public email: string | null;
 
-  @Column({ type: DataType.STRING, allowNull: false })
-  public password: string;
+  @Column({ type: DataType.STRING, allowNull: true })
+  public password: string | null;
 
   @Column({ type: DataType.ENUM, values: Object.values(UserRole), allowNull: false, defaultValue: UserRole.user })
   public role: UserRole;
@@ -33,6 +33,9 @@ export class UserModel extends Model {
 
   @Column({ type: DataType.BIGINT, allowNull: true })
   public telegramId: string | null;
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  public telegramUsername: string | null;
 
   @Column({ type: DataType.JSONB, allowNull: false, defaultValue: [] })
   public cart: { foodId: number; quantity: number }[];

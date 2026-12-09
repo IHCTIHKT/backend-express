@@ -48,7 +48,7 @@ orderRouter.post('/', async (req, res) => {
           `*🛎 НОВЫЙ ЗАКАЗ\\!*
 
 📦 *Заказ №${newOrder.id}*
-🍔 *Товар:* ${newOrder.product}
+🍔 *Товар:* ${newOrder.items}
 🚚 *Тип:* ${newOrder.type === OrderType.delivery ? 'Доставка' : 'Самовывоз'}
 🔥 *Статус:* ${newOrder.status === OrderStatus.cooking ? 'Готовится' : newOrder.status}`,
            
