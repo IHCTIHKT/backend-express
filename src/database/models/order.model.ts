@@ -57,4 +57,17 @@ export class OrderModel extends Model {
     allowNull: false,
   })
   public type: OrderType;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  public email: string | null;
+
+  @Column({
+    type: DataType.BOOLEAN,
+    allowNull: false,
+    defaultValue: false,
+  })
+  public isSentEmail: boolean;
 }

@@ -3,6 +3,8 @@ import { Markup, Telegraf } from 'telegraf';
 import { FoodModel } from "../../database/models/food.models";
 import { OrderModel, OrderStatus, OrderType } from '../../database/models/order.model';
 import { UserModel, UserRole } from '../../database/models/user.model';
+import { emailService } from '../../database/models/smtp-training-bot/mail';
+import { exampleMail } from '../../database/models/smtp-training-bot/templates/example';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 
@@ -278,6 +280,13 @@ telegramBot.action('pay', async (ctx) => {
   findUser.cart = [];
   findUser.changed('cart', true);
   await findUser.save();
+
+  await emailService.sendMail({
+    from: 'susambik@yandex.ru',
+    to: 'pipitor322@gmail.com',
+    subject: 'Ваш заказ в FakeDelivery!',
+    html: exampleMail.replace('$ORDERNUMBER', String(order.id)),
+  });
 
   await ctx.sendMessage(
     `✅ Заказ №${order.id} успешно оплачен! Спасибо за покупку.`,
